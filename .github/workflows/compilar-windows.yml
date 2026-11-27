@@ -19,9 +19,9 @@ on:
         required: true
         default: main
       alcance:
-        description: "completo = pruebas + compilado (lento); solo-compilar = rápido; auditoria-portales = prueba en Windows con portales reales; lector-windows = solo el lector de texto de Windows; ventana = abre la ventana nativa (WebView2) y revisa el panel, sin compilar; actualizacion = compila, instala el zip publicado y lo actualiza contra un servidor local, y revisa la ventana (modo real)"
+        description: "completo = pruebas + compilado (lento); solo-compilar = rápido; auditoria-portales = prueba en Windows con portales reales; lector-windows = solo el lector de texto de Windows; ventana = abre la ventana nativa (WebView2) y revisa el panel, sin compilar; actualizacion = compila, instala el zip publicado y lo actualiza contra un servidor local, y revisa la ventana; instalador = solo la prueba del instalador, sin compilar (modo real)"
         type: choice
-        options: [completo, solo-compilar, auditoria-portales, lector-windows, ventana, actualizacion]
+        options: [completo, solo-compilar, auditoria-portales, lector-windows, ventana, actualizacion, instalador]
         default: completo
       version:
         description: "Solo alcance actualizacion: número con que se compila y se ensaya (vacío = el siguiente al publicado)"
@@ -98,7 +98,7 @@ jobs:
           Write-Output "Código descargado."
 
       - name: Entorno de pruebas
-        if: ${{ inputs.modo == 'real' && (inputs.alcance == 'completo' || inputs.alcance == 'auditoria-portales' || inputs.alcance == 'lector-windows') }}
+        if: ${{ inputs.modo == 'real' && (inputs.alcance == 'completo' || inputs.alcance == 'auditoria-portales' || inputs.alcance == 'lector-windows' || inputs.alcance == 'instalador') }}
         working-directory: fuente
         run: |
           python $env:SILENCIOSO --nombre "Entorno: crear venv" --log ..\salida\registros\entorno_1.txt -- python -m venv venv
@@ -136,7 +136,7 @@ jobs:
         run: python $env:SILENCIOSO --nombre "Pruebas del código normal" --log ..\salida\registros\pruebas.txt --mostrar "^(✔|✘|\d+/\d+ copias)" -- .\venv\Scripts\python pruebas\correr.py
 
       - name: Instalador con Python propio
-        if: ${{ inputs.modo == 'real' && inputs.alcance == 'completo' }}
+        if: ${{ inputs.modo == 'real' && (inputs.alcance == 'completo' || inputs.alcance == 'instalador') }}
         working-directory: fuente
         run: python $env:SILENCIOSO --nombre "Instalador" --log ..\salida\registros\instalador.txt -- pwsh pruebas/windows/probar_iniciar.ps1 -PythonEquipo (Get-Command python).Source
 
@@ -153,7 +153,7 @@ jobs:
           python $env:SILENCIOSO --nombre "Ensayo: número nuevo" --log ..\salida\registros\ensayo_preparar.txt --mostrar "^(✔|✘|•)" -- .\venv\Scripts\python pruebas\windows\ensayo_actualizacion.py preparar
 
       - name: Compilar (Python propio + Nuitka)
-        if: ${{ inputs.modo == 'real' && inputs.alcance != 'auditoria-portales' && inputs.alcance != 'lector-windows' && inputs.alcance != 'ventana' }}
+        if: ${{ inputs.modo == 'real' && inputs.alcance != 'auditoria-portales' && inputs.alcance != 'lector-windows' && inputs.alcance != 'ventana' && inputs.alcance != 'instalador' }}
         working-directory: fuente
         run: |
           if ("${{ inputs.alcance }}" -eq "solo-compilar") {
