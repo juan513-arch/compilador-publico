@@ -103,7 +103,7 @@ jobs:
         run: |
           python $env:SILENCIOSO --nombre "Entorno: crear venv" --log ..\salida\registros\entorno_1.txt -- python -m venv venv
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python $env:SILENCIOSO --nombre "Entorno: dependencias" --log ..\salida\registros\entorno_2.txt -- .\venv\Scripts\python -m pip install -q colorama playwright==1.63.0 pypdf pillow "cryptography<49" flask
+          python $env:SILENCIOSO --nombre "Entorno: dependencias" --log ..\salida\registros\entorno_2.txt -- .\venv\Scripts\python -m pip install -q colorama playwright==1.63.0 pypdf fonttools==4.69.1 pillow "cryptography<49" flask
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python $env:SILENCIOSO --nombre "Entorno: navegador de pruebas" --log ..\salida\registros\entorno_3.txt -- .\venv\Scripts\python -m playwright install chromium
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -124,7 +124,7 @@ jobs:
         run: |
           python $env:SILENCIOSO --nombre "Entorno de la ventana: crear venv" --log ..\salida\registros\entorno_ventana_1.txt -- python -m venv venv
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python $env:SILENCIOSO --nombre "Entorno de la ventana: dependencias" --log ..\salida\registros\entorno_ventana_2.txt -- .\venv\Scripts\python -m pip install -q colorama playwright==1.63.0 pypdf plyer flask pillow "cryptography<49" pywebview
+          python $env:SILENCIOSO --nombre "Entorno de la ventana: dependencias" --log ..\salida\registros\entorno_ventana_2.txt -- .\venv\Scripts\python -m pip install -q colorama playwright==1.63.0 pypdf fonttools==4.69.1 plyer flask pillow "cryptography<49" pywebview
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $copia = (Get-ChildItem Motor\Distribucion -Directory | Where-Object { $_.Name -like "*Windows-Comercial" } | Select-Object -First 1).FullName
           if (-not $copia) { throw "No hay copia de Windows para probar." }
@@ -148,7 +148,7 @@ jobs:
         run: |
           python $env:SILENCIOSO --nombre "Entorno del ensayo: crear venv" --log ..\salida\registros\entorno_ensayo_1.txt -- python -m venv venv
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python $env:SILENCIOSO --nombre "Entorno del ensayo: dependencias" --log ..\salida\registros\entorno_ensayo_2.txt -- .\venv\Scripts\python -m pip install -q colorama playwright==1.63.0 pypdf plyer flask pillow "cryptography<49" pywebview
+          python $env:SILENCIOSO --nombre "Entorno del ensayo: dependencias" --log ..\salida\registros\entorno_ensayo_2.txt -- .\venv\Scripts\python -m pip install -q colorama playwright==1.63.0 pypdf fonttools==4.69.1 plyer flask pillow "cryptography<49" pywebview
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python $env:SILENCIOSO --nombre "Ensayo: número nuevo" --log ..\salida\registros\ensayo_preparar.txt --mostrar "^(✔|✘|•)" -- .\venv\Scripts\python pruebas\windows\ensayo_actualizacion.py preparar
 
@@ -159,7 +159,7 @@ jobs:
           if ("${{ inputs.alcance }}" -eq "solo-compilar") {
             python -m venv venv
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            .\venv\Scripts\python -m pip install -q colorama playwright==1.63.0 pypdf pillow "cryptography<49" flask
+            .\venv\Scripts\python -m pip install -q colorama playwright==1.63.0 pypdf fonttools==4.69.1 pillow "cryptography<49" flask
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
           python $env:SILENCIOSO --nombre "Compilar" --log ..\salida\registros\compilar.txt -- .\venv\Scripts\python Motor\compilar.py
