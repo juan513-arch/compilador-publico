@@ -1,4 +1,4 @@
-# REPOSITORIO PÚBLICO. Corre en Macs de GitHub (Intel, un macOS más viejo y el actual) un guion de pruebas que vive en un
+# REPOSITORIO PÚBLICO. Corre en Macs de GitHub (Intel, el macOS anterior y el actual) un guion de pruebas que vive en un
 # repositorio PRIVADO (se descarga aquí, nunca se imprime). Reglas: ver REGLAS.md. Solo se lanza a mano.
 # Los registros salen CIFRADOS (herramientas/cifrar.py); en este registro público solo se ven «bien/falló» y conteos.
 # Secretos: FUENTE_REPO, FUENTE_CLAVE_SSH (clave de despliegue de SOLO LECTURA de un único repositorio), CLAVE_RESULTADO.
@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sistema: [macos-15-intel, macos-14, macos-15]
+        sistema: [macos-15-intel, macos-15, macos-26]
     runs-on: ${{ matrix.sistema }}
     timeout-minutes: 90
     env:
