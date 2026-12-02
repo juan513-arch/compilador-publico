@@ -1,0 +1,92 @@
+# REPOSITORIO PÚBLICO. Corre en Macs de GitHub (Intel, un macOS más viejo y el actual) un guion de pruebas que vive en un
+# repositorio PRIVADO (se descarga aquí, nunca se imprime). Reglas: ver REGLAS.md. Solo se lanza a mano.
+# Los registros salen CIFRADOS (herramientas/cifrar.py); en este registro público solo se ven «bien/falló» y conteos.
+# Secretos: FUENTE_REPO, FUENTE_CLAVE_SSH (clave de despliegue de SOLO LECTURA de un único repositorio), CLAVE_RESULTADO.
+name: Probar en Mac
+
+on:
+  workflow_dispatch:
+    inputs:
+      referencia:
+        description: "Rama, etiqueta o commit del código a probar"
+        required: true
+        default: main
+      guion:
+        description: "Guion de pruebas (ruta dentro del código descargado)"
+        required: true
+        default: pruebas/mac/probar_mac_github.sh
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: [macos-15-intel, macos-14, macos-15]
+    runs-on: ${{ matrix.sistema }}
+    timeout-minutes: 90
+    env:
+      GIT_TERMINAL_PROMPT: "0"
+      PYTHONUTF8: "1"
+      SILENCIOSO: ${{ github.workspace }}/herramientas/silencioso.py
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Este repositorio sigue limpio
+        env:
+          PALABRAS_PROHIBIDAS: ${{ secrets.PALABRAS_PROHIBIDAS }}
+        run: python herramientas/revisar_limpio.py
+
+      - name: Herramientas de cifrado
+        run: python -m pip install -q "cryptography<49"
+
+      - name: Bajar el código privado (no se imprime nada)
+        env:
+          FUENTE_REPO: ${{ secrets.FUENTE_REPO }}
+          FUENTE_CLAVE_SSH: ${{ secrets.FUENTE_CLAVE_SSH }}
+          REFERENCIA: ${{ inputs.referencia }}
+        run: |
+          set -e
+          if [ -z "$FUENTE_REPO" ] || [ -z "$FUENTE_CLAVE_SSH" ]; then echo "Faltan los secretos FUENTE_REPO y FUENTE_CLAVE_SSH."; exit 1; fi
+          ssh_dir="$RUNNER_TEMP/acceso_fuente"
+          mkdir -p "$ssh_dir"
+          printf '%s\n' "$FUENTE_CLAVE_SSH" > "$ssh_dir/id"
+          chmod 600 "$ssh_dir/id"
+          # Las huellas de github.com se toman de su API por HTTPS (no se confía en la primera conexión).
+          curl -fsS https://api.github.com/meta | python -c "import json,sys; [print('github.com', k) for k in json.load(sys.stdin)['ssh_keys']]" > "$ssh_dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $ssh_dir/id -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts"
+          git clone --quiet "git@github.com:${FUENTE_REPO}.git" fuente > /dev/null 2>&1 || { rm -rf "$ssh_dir"; echo "No se pudo bajar el código."; exit 1; }
+          git -C fuente checkout --quiet "$REFERENCIA" > /dev/null 2>&1 || { rm -rf "$ssh_dir"; echo "No existe esa referencia en el código."; exit 1; }
+          git -C fuente remote set-url origin "https://github.com/${FUENTE_REPO}.git"
+          rm -rf "$ssh_dir"
+          echo "Código descargado."
+
+      - name: Pruebas en este Mac
+        working-directory: fuente
+        env:
+          GUION: ${{ inputs.guion }}
+        run: python "$SILENCIOSO" --nombre "Pruebas en Mac" --log ../salida/registros/mac.txt --mostrar "^(✔|✘|•|\d+ falla)" -- bash "$GUION"
+
+      - name: Cifrar los registros
+        if: ${{ always() }}
+        env:
+          CLAVE_RESULTADO: ${{ secrets.CLAVE_RESULTADO }}
+        run: |
+          set -e
+          mkdir -p salida/registros
+          if [ -d "$RUNNER_TEMP/mac_github/logs" ]; then cp -R "$RUNNER_TEMP/mac_github/logs" salida/registros/detalle; fi
+          python herramientas/cifrar.py salida/registros.cif salida/registros
+          rm -rf salida/registros
+
+      - uses: actions/upload-artifact@v5
+        if: ${{ always() }}
+        with:
+          name: registros-cifrados-${{ matrix.sistema }}
+          path: salida/*.cif
+          retention-days: 3
