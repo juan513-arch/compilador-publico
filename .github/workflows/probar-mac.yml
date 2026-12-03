@@ -51,6 +51,7 @@ jobs:
           FUENTE_REPO: ${{ secrets.FUENTE_REPO }}
           FUENTE_CLAVE_SSH: ${{ secrets.FUENTE_CLAVE_SSH }}
           REFERENCIA: ${{ inputs.referencia }}
+          TOKEN_META: ${{ github.token }}   # el de este flujo, de solo lectura: sin él, la API niega a veces la consulta anónima
         run: |
           set -e
           if [ -z "$FUENTE_REPO" ] || [ -z "$FUENTE_CLAVE_SSH" ]; then echo "Faltan los secretos FUENTE_REPO y FUENTE_CLAVE_SSH."; exit 1; fi
@@ -59,7 +60,7 @@ jobs:
           printf '%s\n' "$FUENTE_CLAVE_SSH" > "$ssh_dir/id"
           chmod 600 "$ssh_dir/id"
           # Las huellas de github.com se toman de su API por HTTPS (no se confía en la primera conexión).
-          curl -fsS https://api.github.com/meta | python -c "import json,sys; [print('github.com', k) for k in json.load(sys.stdin)['ssh_keys']]" > "$ssh_dir/known_hosts"
+          curl -fsS --retry 3 -H "Authorization: Bearer $TOKEN_META" https://api.github.com/meta | python -c "import json,sys; [print('github.com', k) for k in json.load(sys.stdin)['ssh_keys']]" > "$ssh_dir/known_hosts"
           export GIT_SSH_COMMAND="ssh -i $ssh_dir/id -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts"
           git clone --quiet "git@github.com:${FUENTE_REPO}.git" fuente > /dev/null 2>&1 || { rm -rf "$ssh_dir"; echo "No se pudo bajar el código."; exit 1; }
           git -C fuente checkout --quiet "$REFERENCIA" > /dev/null 2>&1 || { rm -rf "$ssh_dir"; echo "No existe esa referencia en el código."; exit 1; }
